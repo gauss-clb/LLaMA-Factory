@@ -26,6 +26,7 @@ from ...model import load_model, load_tokenizer
 from ..trainer_utils import create_modelcard_and_push
 from .metric import ComputeAccuracy, ComputeSimilarity, eval_logit_processor
 from .trainer import CustomSeq2SeqTrainer
+from .monkey_patch_packing import monkey_patch_packing_for_model
 
 
 if TYPE_CHECKING:
@@ -49,7 +50,12 @@ def run_sft(
     tokenizer = tokenizer_module["tokenizer"]
     template = get_template_and_fix_tokenizer(tokenizer, data_args)
     dataset_module = get_dataset(template, model_args, data_args, training_args, stage="sft", **tokenizer_module)
+    
+    if data_args.packing:
+        monkey_patch_packing_for_model(model_args.model_name_or_path)    
     model = load_model(tokenizer, model_args, finetuning_args, training_args.do_train)
+    model.config.use_cache = False
+    logger.warning_rank0(f'monkey_patch_packing: {data_args.packing}, {model_args.block_diag_attn}, {getattr(model.config, "_attn_implementation", None)}')
 
     if getattr(model, "is_quantized", False) and not training_args.do_train:
         setattr(model, "_hf_peft_config_loaded", True)  # hack here: make model compatible with prediction

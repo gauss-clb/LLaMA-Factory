@@ -170,7 +170,7 @@ class PackedSupervisedDatasetProcessor(SupervisedDatasetProcessor):
                 index = length2indexes[length].pop()
                 packed_input_ids += batch_input_ids[index]
                 packed_position_ids += list(range(len(batch_input_ids[index])))  # NOTE: pad_to_multiple_of ignore this
-                packed_labels += batch_labels[index]
+                packed_labels += [IGNORE_INDEX] + batch_labels[index][1:] # change the label of first token to IGNORE_INDEX
                 packed_images += batch_images[index]
                 packed_videos += batch_videos[index]
                 packed_audios += batch_audios[index]
